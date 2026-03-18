@@ -1,0 +1,138 @@
+debug = Sprite();
+fun printf (output) {
+  debug.SetImage(Image.Text(output, 0.5, 0.5, 0.5, 1));
+}
+
+# initial background animation counter
+progress = 1;
+
+# flag to determine if we're actually drawing in refresh
+status = "normal";
+
+# scale sprite proportionally to image source. allow the larger of the two
+# dimensions to exit screen boundary.
+H = Window.GetHeight();
+W = Window.GetWidth();
+polarH = H / 2;
+polarW = W / 2;
+
+# password input background...
+# load here for doing math against it.
+bars = Image("bars.png");
+barsHeight = bars.GetHeight();
+barsWidth  = bars.GetWidth();
+
+if (W > H) {
+  sourceRatio = (H / 360);
+  bgScaleW = (W * sourceRatio);
+  bgScaleH = H;
+  barRatio = (W / barsWidth);
+} else {
+  sourceRatio = (W / 630);
+  bgScaleW = W;
+  bgScaleH = (H * sourceRatio);
+  barRatio = (H / barsHeight);
+}
+
+# background animation stack
+for (i = 1; i < 30; i++) {
+    static[i] = Image("noise" + i + ".png").Scale(bgScaleW, bgScaleH);
+}
+bg_sprite = Sprite();
+bg_sprite.SetZ(-1);
+
+fun refresh_callback() {
+  # only update the sprint in normal mode
+  if (status == "normal") {
+    if (progress > 30) { progress = 1; }
+    bg_sprite.SetImage(static[progress]);
+    progress++;
+  }
+}
+
+# draw...
+refresh_callback();
+
+# and register that as the refresh function.
+Plymouth.SetRefreshFunction(refresh_callback);
+
+# configure the textarea (password dialog) scaling here
+raw_bar = Image("typebar.png");
+raw_thorpe = Image("octothorpe.png");
+CHARACTER_WIDTH = raw_thorpe.GetWidth();
+CHARACTER_HEIGHT = raw_thorpe.GetHeight();
+raw_dlg = Image("lockscrn.png");
+DIALOG_WIDTH = raw_dlg.GetWidth();
+DIALOG_HEIGHT = raw_dlg.GetHeight();
+
+if ((CHARACTER_WIDTH * 40) < W) {
+  # good case - we can have 40 characters across
+  boxRatio = (W / (CHARACTER_WIDTH * 40));
+} else {
+  # bad case - scale off the size of the lock box
+}
+
+# password input background
+scaledBarsWidth = barsWidth * barRatio;
+scaledBarsHeight = barsHeight * barRatio;
+barsSprite = Sprite();
+barsSprite.SetPosition(((W / 2) - (scaledBarsWidth / 2)), ((H / 2) - (scaledBarsHeight / 2)), 1);
+barsSprite.SetOpacity(0);
+barsSprite.SetImage(bars.Scale(scaledBarsWidth, scaledBarsHeight));
+
+# password input frame
+dlgX = (polarW - ((DIALOG_WIDTH  / 2) * boxRatio));
+dlgY = (polarH - ((DIALOG_HEIGHT / 2) * boxRatio));
+dlgSprite = Sprite();
+dlgSprite.SetPosition(dlgX, dlgY, 2);
+dlgSprite.SetOpacity(0);
+dlgSprite.SetImage(raw_dlg.Scale(DIALOG_WIDTH * boxRatio, DIALOG_HEIGHT * boxRatio));
+
+# password text box
+textBoxX = (dlgX + (CHARACTER_WIDTH  * boxRatio * 9));
+textBoxY = (dlgY + (CHARACTER_HEIGHT * boxRatio * 4));
+textBoxSprite = Sprite();
+textBoxSprite.SetPosition(textBoxX, textBoxY, 3);
+textBoxSprite.SetOpacity(0);
+textBoxSprite.SetImage(raw_bar.Scale(raw_bar.GetWidth() * boxRatio, raw_bar.GetHeight() * boxRatio));
+
+# bullets
+bulletImage = raw_thorpe.Scale(CHARACTER_WIDTH * boxRatio, CHARACTER_HEIGHT * boxRatio);
+
+fun draw_passbox(arg) {
+  if (arg == 1) {
+    status = "prompt";
+    barsSprite.SetOpacity(1);
+    dlgSprite.SetOpacity(1);
+    textBoxSprite.SetOpacity(1);
+  } else {
+    status = "normal";
+    barsSprite.SetOpacity(0);
+    dlgSprite.SetOpacity(0);
+    textBoxSprite.SetOpacity(0);
+    for (index = 0; global.bullet[index]; index++) {
+      global.bullet[index].SetOpacity(0);
+    }
+  }
+}
+
+fun pass_callback(prompt, bullets) {
+  draw_passbox(1);
+  for (index = 0; global.bullet[index] || index < bullets; index++) {
+    if (!global.bullet[index]) {
+      global.bullet[index] = Sprite();
+      global.bullet[index].SetPosition((textBoxX + (boxRatio * CHARACTER_WIDTH * index)), textBoxY, 4);
+      global.bullet[index].SetOpacity(0);
+      global.bullet[index].SetImage(bulletImage);
+      global.bullet[index].SetOpacity(1);
+    }
+  }
+}
+
+Plymouth.SetDisplayPasswordFunction(pass_callback);
+
+fun normal_callback() {
+  draw_passbox(0);
+}
+
+Plymouth.SetDisplayNormalFunction(normal_callback);

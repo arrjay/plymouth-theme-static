@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Noise
+Description=TV Static
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/noise
+ScriptFile=/usr/share/plymouth/themes/noise/noise.script
