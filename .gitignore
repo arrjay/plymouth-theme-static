@@ -1,2 +1,5 @@
+debian/files
+debian/plymouth-theme-static/
+debian/plymouth-theme-static.substvars
 dist
 *.sw?

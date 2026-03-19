@@ -1,0 +1,10 @@
+Source: plymouth-theme-static
+Section: misc
+Priority: optional
+Build-Depends: debhelper-compat (= 13), librsvg2-bin, imagemagick
+Maintainer: RJ Bergeron <arrjay@arrjay.net>
+
+Package: plymouth-theme-static
+Architecture: all
+Depends: plymouth, imagemagick
+Description: TV noise theme for Plymouth
